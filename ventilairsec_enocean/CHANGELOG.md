@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.3
+
+- Réglage *Préchauffage Hydro'R* limité à 20 °C (au lieu de 28) : la VMI refuse
+  toute consigne plus haute et reste à 20 °C (constaté sur une PureVent,
+  logiciel 6.4).
+
 ## 1.1.2
 
 - Les espaces avant ou après une valeur (souvent ramenées par un copier-coller) sont

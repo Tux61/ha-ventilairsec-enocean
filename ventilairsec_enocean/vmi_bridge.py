@@ -427,7 +427,7 @@ VMI_NUMBERS = [
     # clé, nom, champ de commande, min, max, step, unité, icône
     ("consigne_prechauffage", "Préchauffage résistance", "TEMPEL", 0, 18, 1, "°C", "mdi:radiator"),
     ("consigne_soufflage_max", "Température max soufflage", "TEMPSOUF", 20, 45, 1, "°C", "mdi:thermometer-high"),
-    ("consigne_hydror", "Préchauffage Hydro'R", "TEMPHYD", 8, 28, 1, "°C", "mdi:water-thermometer"),
+    ("consigne_hydror", "Préchauffage Hydro'R", "TEMPHYD", 8, 20, 1, "°C", "mdi:water-thermometer"),
     ("consigne_confort", "Consigne SolarR (non utilisée)", "TEMPSOL", 18, 30, 1, "°C", "mdi:solar-power"),
 ]
 INCIDENT_DUREE = 1800  # s sans nouvel incident avant de lever l'alerte
