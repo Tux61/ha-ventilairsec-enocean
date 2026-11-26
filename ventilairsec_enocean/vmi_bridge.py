@@ -431,6 +431,8 @@ VMI_NUMBERS = [
     ("consigne_confort", "Consigne SolarR (non utilisée)", "TEMPSOL", 18, 30, 1, "°C", "mdi:solar-power"),
 ]
 INCIDENT_DUREE = 1800  # s sans nouvel incident avant de lever l'alerte
+COMMANDE_DELAI = 2.0  # s sans nouveau réglage avant d'émettre (un curseur envoie chaque valeur intermédiaire)
+COMMANDE_TENUE = 180  # s pendant lesquelles la valeur demandée reste affichée si la VMI renvoie l'ancienne
 ORDER = ["MODEFONC", "FONC", "VACS", "BOOST", "TEMPEL", "TEMPSOUF", "TEMPHYD", "TEMPSOL", "COMMAND"]
 
 
@@ -453,6 +455,10 @@ class Bridge:
         self.state[("vmi", "cle_probleme")] = "OFF"
         self.state[("vmi", "cle_incident")] = "Aucun"
         self.dernier_incident = 0
+        self.cmd_lock = threading.Lock()
+        self.en_attente = {}  # clé -> minuterie d'émission (anti-rebond)
+        self.tenues = {}  # clé -> (valeur demandée, échéance)
+        self.vmi_vu = {}  # clé -> dernière valeur renvoyée par la VMI
         self.announced = set()
         self.stop = threading.Event()
         self.mqtt = self._make_mqtt()
@@ -667,6 +673,10 @@ class Bridge:
                  {k: v for k, v in values.items() if not k.startswith("_")})
         values["rssi"] = rssi
         if dev == "vmi":
+            for n in VMI_NUMBERS:
+                if n[0] in values:
+                    self.vmi_vu[n[0]] = values[n[0]]
+            self.tenir_reglages(values)
             values["derniere_trame"] = datetime.now().astimezone().isoformat(timespec="seconds")
         for key, value in values.items():
             self.state[(dev, key)] = value
@@ -745,8 +755,17 @@ class Bridge:
         elif name in numbers:
             key, _n, field, lo, hi = numbers[name][:5]
             val = max(lo, min(hi, int(float(value))))
-            if self.send_cmd0(**{field: val}):
-                self.optimistic(key, val)
+            self.optimistic(key, val)
+            with self.cmd_lock:
+                ancien = self.en_attente.pop(key, None)
+                if ancien:
+                    ancien.cancel()
+                    log.info("Réglage %s : %s remplace la valeur précédente, pas encore émise", key, val)
+                self.tenues[key] = (val, time.time() + COMMANDE_DELAI + COMMANDE_TENUE)
+                minuterie = threading.Timer(COMMANDE_DELAI, self.emettre_reglage, args=(key, field, val))
+                minuterie.daemon = True
+                self.en_attente[key] = minuterie
+                minuterie.start()
         elif name in switches or name == "bypass":
             fonc = self.state.get(("vmi", "_fonc"))
             if fonc is None:
@@ -767,6 +786,41 @@ class Bridge:
             self.send_clock()
         else:
             log.warning("Commande inconnue : %s", name)
+
+    def emettre_reglage(self, key, field, val):
+        """Émet un réglage (number) une fois le curseur immobile depuis COMMANDE_DELAI."""
+        with self.cmd_lock:
+            if self.en_attente.get(key) is not threading.current_thread():
+                return  # remplacée entre-temps par une valeur plus récente
+            del self.en_attente[key]
+        try:
+            ok = self.send_cmd0(**{field: val})
+        except Exception as exc:
+            log.error("Réglage %s = %s non émis : %s", key, val, exc)
+            ok = False
+        if not ok:
+            with self.cmd_lock:
+                self.tenues.pop(key, None)
+            if key in self.vmi_vu:
+                self.optimistic(key, self.vmi_vu[key])
+
+    def tenir_reglages(self, values):
+        """La trame qui suit une commande donne encore l'ancienne valeur : la valeur demandée reste
+        affichée jusqu'à ce que la VMI la confirme, ou au plus COMMANDE_TENUE secondes."""
+        with self.cmd_lock:
+            for key, (voulu, echeance) in list(self.tenues.items()):
+                if key not in values:
+                    continue
+                recu = values[key]
+                self.vmi_vu[key] = recu
+                if recu == voulu:
+                    del self.tenues[key]
+                    log.info("Réglage %s = %s confirmé par la VMI", key, voulu)
+                elif time.time() < echeance:
+                    values[key] = voulu
+                else:
+                    del self.tenues[key]
+                    log.warning("La VMI garde %s = %s au lieu de %s (valeur refusée ?)", key, recu, voulu)
 
     def optimistic(self, key, value):
         self.state[("vmi", key)] = value

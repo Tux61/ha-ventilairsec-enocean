@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.1.4
+
+- Réglages (préchauffage, température max de soufflage, Hydro'R) : la commande n'est
+  émise qu'après 2 secondes sans nouveau changement. Un curseur envoyait chaque
+  valeur intermédiaire à la VMI, qui restait parfois sur l'une d'elles.
+- La valeur demandée reste affichée jusqu'à ce que la VMI la confirme (au plus
+  3 minutes) : la trame qui suit une commande donne encore l'ancienne valeur et
+  faisait sauter le curseur. Une valeur refusée par la VMI est signalée dans le
+  journal, puis la valeur réelle s'affiche.
+
 ## 1.1.3
 
 - Réglage *Préchauffage Hydro'R* limité à 20 °C (au lieu de 28) : la VMI refuse
