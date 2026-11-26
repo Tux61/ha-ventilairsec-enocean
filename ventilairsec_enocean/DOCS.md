@@ -293,6 +293,8 @@ le nombre de changements restants. Remettez l'option à vide une fois le changem
   Vacances (jours, 0 = arrêt), consignes Préchauffage résistance, Température max
   soufflage, Préchauffage Hydro'R et SolarR, boutons *Réinitialiser filtre* et
   *Synchroniser l'horloge*.
+  Préchauffage résistance : 0 = MIN (pas de préchauffage), sinon 12 à 18 °C. À MIN,
+  la VMI renvoie la valeur 4.
 - **Mesures** : débit d'air, vitesse moteur, puissance de préchauffage, température
   extérieure, températures et humidités des sondes internes, encrassement du filtre,
   filtre restant (100 − encrassement, comme l'application VMI+), autonomie du filtre

@@ -432,7 +432,10 @@ VMI_NUMBERS = [
 ]
 INCIDENT_DUREE = 1800  # s sans nouvel incident avant de lever l'alerte
 COMMANDE_DELAI = 2.0  # s sans nouveau réglage avant d'émettre (un curseur envoie chaque valeur intermédiaire)
-COMMANDE_TENUE = 180  # s pendant lesquelles la valeur demandée reste affichée si la VMI renvoie l'ancienne
+COMMANDE_TENUE = 660  # s pendant lesquelles la valeur demandée reste affichée si la VMI renvoie l'ancienne
+                      # (la VMI n'envoie une série complète que toutes les 10 minutes)
+# Valeurs que la VMI renvoie pour une consigne donnée : le préchauffage « MIN » (0) revient sous la forme 4
+EQUIVALENTS = {("consigne_prechauffage", 0): 4}
 ORDER = ["MODEFONC", "FONC", "VACS", "BOOST", "TEMPEL", "TEMPSOUF", "TEMPHYD", "TEMPSOL", "COMMAND"]
 
 
@@ -813,7 +816,7 @@ class Bridge:
                     continue
                 recu = values[key]
                 self.vmi_vu[key] = recu
-                if recu == voulu:
+                if recu == voulu or recu == EQUIVALENTS.get((key, voulu)):
                     del self.tenues[key]
                     log.info("Réglage %s = %s confirmé par la VMI", key, voulu)
                 elif time.time() < echeance:

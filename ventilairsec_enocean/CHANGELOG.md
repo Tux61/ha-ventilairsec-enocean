@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.5
+
+- La valeur demandée reste affichée jusqu'à 11 minutes (au lieu de 3) : la VMI
+  n'envoie une série complète que toutes les 10 minutes, et l'add-on signalait à
+  tort une valeur refusée.
+- Préchauffage résistance à 0 (MIN) : la VMI renvoie 4, ce qui est désormais
+  reconnu comme une confirmation. Précision ajoutée dans la documentation.
+
 ## 1.1.4
 
 - Réglages (préchauffage, température max de soufflage, Hydro'R) : la commande n'est
